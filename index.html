@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>大體解剖學實驗｜登入</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="login-page">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="logo-mark">解</div>
+      <div class="login-org" id="orgName">陽明交通大學解剖學及細胞生物學研究所</div>
+      <h1 id="siteName">大體解剖學實驗</h1>
+      <p>教學影片・構造清單・AI 助教 KEYPOINT</p>
+    </div>
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <h2>登入</h2>
+      <label>學號
+        <input id="sid" name="username" autocomplete="username" required placeholder="例如 112123456" />
+      </label>
+      <label>密碼
+        <input id="pwd" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="btn primary block" id="loginBtn">登入</button>
+      <p class="hint">帳號由授課老師建立。忘記密碼請洽老師或助教。</p>
+      <p class="error" id="err"></p>
+    </form>
+  </div>
+  <script type="module">
+    import { configured, showNotConfigured, login, getSession, SITE_NAME, ORG_NAME } from "./js/common.js";
+    if (!configured) showNotConfigured();
+    else {
+      document.getElementById("siteName").textContent = SITE_NAME;
+      document.getElementById("orgName").textContent = ORG_NAME;
+      document.title = SITE_NAME + "｜" + ORG_NAME;
+      if (getSession()) location.href = "app.html";
+      const form = document.getElementById("loginForm"), err = document.getElementById("err"), btn = document.getElementById("loginBtn");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        err.textContent = ""; btn.disabled = true; btn.textContent = "登入中…";
+        try {
+          await login(document.getElementById("sid").value, document.getElementById("pwd").value);
+          location.href = "app.html";
+        } catch (ex) {
+          err.textContent = ex.message || "登入失敗，請再試一次。";
+          btn.disabled = false; btn.textContent = "登入";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
