@@ -77,3 +77,25 @@ export function searchCatalog(units, terms, raw = "") {
 }
 
 function toSec(s) { return String(s).split(":").reduce((a, x) => a * 60 + (parseInt(x, 10) || 0), 0); }
+
+// ---------- 腦神經編號別名：CN7、CN VII、第七對腦神經、腦神經7 → Facial n. ----------
+export const CN_NAMES = ["", "Olfactory n.", "Optic n.", "Oculomotor n.", "Trochlear n.", "Trigeminal n.", "Abducent n.", "Facial n.", "Vestibulocochlear n.", "Glossopharyngeal n.", "Vagus n.", "Accessory n.", "Hypoglossal n."];
+const CN_V = ["", "Ophthalmic n.", "Maxillary n.", "Mandibular n."];
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
+export const ROMAN_OF = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const ZH_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+const toNum = (s) => { s = String(s).toLowerCase(); return /^\d+$/.test(s) ? +s : ROMAN[s] || ZH_NUM[s] || 0; };
+
+/** 把問題裡的腦神經編號換成英文名稱；沒有編號就原樣回傳 */
+export function applyAliases(q) {
+  let s = String(q || "");
+  s = s.replace(/\b(?:CN|cranial\s*nerve)\s*-?\s*(1[0-2]|[1-9]|xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)(?:\s*[-_.]?\s*([123]))?(?![a-z0-9])/gi, (m, n, b) => {
+    const k = toNum(n);
+    if (k === 5 && b) return CN_V[+b];
+    return CN_NAMES[k] || m;
+  });
+  s = s.replace(/第\s*(十二|十一|十|[一二三四五六七八九]|1[0-2]|[1-9])\s*對\s*(?:腦神經)?/g, (m, n) => CN_NAMES[toNum(n)] || m);
+  s = s.replace(/腦神經\s*(1[0-2]|[1-9]|十二|十一|十|[一二三四五六七八九])/g, (m, n) => CN_NAMES[toNum(n)] || m);
+  s = s.replace(/\bV([123])\b/g, (m, b) => CN_V[+b]);
+  return s;
+}

@@ -1,16 +1,17 @@
 // AI 助教：關鍵字找影片段落（瀏覽器端）＋ KEYPOINT／易混構造比較（GAS 呼叫 Claude）
 import { gas, getSession, esc, fmtTime, parseYouTube, regionName, GLOSSARY } from "./common.js";
-import { expandQuery, searchCatalog } from "./search.js";
+import { expandQuery, searchCatalog, applyAliases, CN_NAMES, ROMAN_OF } from "./search.js";
 import { normEn } from "./glossary.js";
 
 export const AI_NOTE = "AI 生成內容僅供參考，請以講義與 Dissector 為準";
 
 /** 先回傳影片段落（立即），再回傳 AI 的 KEYPOINT（數秒） */
 export async function runAsk(q, units, cb) {
-  const terms = expandQuery(q, GLOSSARY);
-  const hits = searchCatalog(units, terms, q.trim());
+  const qa = applyAliases(q); // CN7、第七對腦神經 → Facial n.
+  const terms = expandQuery(qa, GLOSSARY);
+  const hits = searchCatalog(units, terms, qa.trim());
   const base = { q, terms, videos: hits.videos, units: hits.units };
-  const target = pickTarget(q, terms);
+  const target = pickTarget(qa, terms);
   if (!target.length) { // 名稱不完整：先請學生選一個構造，避免 AI 猜錯
     const choices = terms.filter((t) => t.zh).slice(0, 8);
     cb({ ...base, choices }, { pending: false });
@@ -21,7 +22,7 @@ export async function runAsk(q, units, cb) {
     const ai = await gas({
       action: "ask",
       token: getSession()?.token,
-      q,
+      q: qa,
       terms: target.map(({ en, zh }) => ({ en, zh })),
       videoContext: hits.videos.filter((v) => v.t || v.label).slice(0, 8).map((v) => ({ title: v.videoTitle, time: v.time, label: v.label })),
       unitContext: hits.units.slice(0, 3).map((u) => ({ title: u.title, structures: units.find((x) => x.id === u.unitId)?.structures || "" })),
@@ -127,11 +128,11 @@ export function bindResult(el, r, { inlinePlayer = false, onPick } = {}) {
 export function heroAskHtml() {
   return `
     <form class="ask-box" id="askForm">
-      <input id="askInput" placeholder="問 AI 助教：輸入構造名稱，中英文都可以（例：舌神經、Chorda tympani n.）" autocomplete="off" />
+      <input id="askInput" placeholder="輸入構造名稱，中英文或腦神經編號都可以（例：舌神經、Chorda tympani n.、CN7）" autocomplete="off" />
       <button class="btn primary" type="submit">搜尋</button>
     </form>
     <div class="ask-quick">
-      ${["舌神經", "Chorda tympani n.", "Pudendal n.", "Cricothyroid m.", "Psoas major m."].map((x) => `<button class="chip-btn" data-q="${esc(x)}">${esc(x)}</button>`).join("")}
+      ${["舌神經", "Chorda tympani n.", "CN12", "Pudendal n.", "Cricothyroid m."].map((x) => `<button class="chip-btn" data-q="${esc(x)}">${esc(x)}</button>`).join("")}
       <span class="muted small">會列出影片段落、所屬單元、KEYPOINT 與易混構造比較</span>
     </div>
     <div class="card ai-card hidden" id="askResult"></div>`;
@@ -149,6 +150,7 @@ export function bindHeroAsk(getUnits) {
     });
   };
   form.onsubmit = (e) => { e.preventDefault(); go(); };
+  attachAutocomplete(input, getUnits, (v) => go(v));
   document.querySelectorAll(".ask-quick [data-q]").forEach((b) => (b.onclick = () => { input.value = b.dataset.q; go(b.dataset.q); }));
   return go;
 }
@@ -185,5 +187,74 @@ export function initAssistant(getUnits) {
     });
   };
   document.getElementById("asForm").onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); input.value = ""; send(q); };
+  attachAutocomplete(input, getUnits, (v) => { input.value = ""; send(v); }, { up: true });
   return { open: (q) => { panel.classList.remove("hidden"); send(q); } };
+}
+
+// =====================================================================
+//  自動選字：輸入時列出符合的構造（考試範圍內的排前面）
+// =====================================================================
+let SUGGEST = null;
+function suggestIndex(units) {
+  if (SUGGEST && SUGGEST.n === units.length) return SUGGEST.list;
+  const exam = " " + units.map((u) => normEn(u.structures || "").replace(/\n/g, " ")).join(" ") + " ";
+  const list = GLOSSARY.map((e) => ({ en: e.en, zh: e.zh || [], norm: normEn(e.en), exam: exam.includes(" " + normEn(e.en) + " ") }));
+  SUGGEST = { n: units.length, list };
+  return list;
+}
+const CJK_RE = /[㐀-鿿]/;
+function suggestions(q, units) {
+  q = q.trim();
+  if (!q) return [];
+  const out = [];
+  const qa = applyAliases(q);
+  if (qa !== q) { // 腦神經編號
+    const e = GLOSSARY.find((g) => normEn(g.en) === normEn(qa));
+    if (e) out.push({ en: e.en, zh: e.zh?.[0] || "", hint: q.toUpperCase(), score: -1 });
+  }
+  const list = suggestIndex(units);
+  if (CJK_RE.test(q)) {
+    for (const e of list) {
+      const i = e.zh.findIndex((z) => z.includes(q));
+      if (i >= 0) out.push({ en: e.en, zh: e.zh[0], useZh: true, score: (e.zh[i].startsWith(q) ? 0 : 2) + (e.exam ? 0 : 4) + e.zh[i].length / 100 });
+    }
+  } else {
+    const n = normEn(q);
+    if (n.length < 2) return out;
+    for (const e of list) {
+      const words = " " + e.norm;
+      const pos = e.norm.startsWith(n) ? 0 : words.includes(" " + n) ? 1 : e.norm.includes(n) ? 3 : -1;
+      if (pos >= 0) out.push({ en: e.en, zh: e.zh[0] || "", score: pos + (e.exam ? 0 : 4) + e.en.length / 100 });
+    }
+    const m = q.match(/^(?:cn|cranial\s*nerve)\s*$/i); // 只打 CN：列出 12 對腦神經
+    if (m) CN_NAMES.slice(1).forEach((en, i) => { const e = GLOSSARY.find((g) => g.en === en); out.push({ en, zh: e?.zh?.[0] || "", hint: "CN " + ROMAN_OF[i + 1], score: -1 + i / 100 }); });
+  }
+  const seen = new Set();
+  return out.sort((a, b) => a.score - b.score).filter((x) => !seen.has(x.en) && seen.add(x.en)).slice(0, 8);
+}
+
+/** 幫輸入框加上自動選字；選了就呼叫 onChoose(文字) */
+export function attachAutocomplete(input, getUnits, onChoose, { up = false } = {}) {
+  const box = document.createElement("div");
+  box.className = "suggest hidden" + (up ? " up" : "");
+  input.parentElement.style.position = "relative";
+  input.parentElement.appendChild(box);
+  let items = [], active = -1;
+  const close = () => { box.classList.add("hidden"); active = -1; };
+  const render = () => {
+    box.innerHTML = items.map((s, i) => `<button type="button" class="sg${i === active ? " on" : ""}" data-i="${i}">${s.hint ? `<span class="sg-hint">${esc(s.hint)}</span>` : ""}<b>${esc(s.en)}</b> <span>${esc(s.zh)}</span></button>`).join("");
+    box.classList.toggle("hidden", !items.length);
+  };
+  const choose = (i) => { const s = items[i]; if (!s) return; const v = s.useZh && s.zh ? s.zh : s.en; input.value = v; close(); onChoose(v); };
+  input.addEventListener("input", () => { items = suggestions(input.value, getUnits()); active = -1; render(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing || box.classList.contains("hidden")) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % items.length; render(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + items.length) % items.length; render(); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(active); }
+    else if (e.key === "Escape") close();
+  });
+  box.addEventListener("mousedown", (e) => { const b = e.target.closest(".sg"); if (b) { e.preventDefault(); choose(+b.dataset.i); } });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  input.form?.addEventListener("submit", close);
 }

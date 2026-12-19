@@ -43,11 +43,6 @@ function bindChrome() {
   document.addEventListener("click", () => $("#userDropdown").classList.add("hidden"));
   $("#logoutBtn").onclick = logout;
   $("#menuBtn").onclick = () => $("#sidebar").classList.toggle("open");
-  $("#searchForm").onsubmit = (e) => {
-    e.preventDefault();
-    const q = $("#searchInput").value.trim();
-    if (q) location.hash = `#/search?q=${encodeURIComponent(q)}`;
-  };
 }
 
 // ---------- 路由 ----------
@@ -221,18 +216,16 @@ function renderUnit(id, vIndex, t) {
       </section>
       <section class="card ai-unit-card">
         <h2>AI 助教</h2>
-        <p class="small muted">點左邊構造清單裡的任一構造，或在下面輸入名稱，就會列出影片段落、KEYPOINT 與易混構造比較。</p>
-        <form class="as-input inline" id="unitAskForm"><input id="unitAskInput" placeholder="輸入本單元的構造名稱" autocomplete="off" /><button class="btn primary small">查詢</button></form>
+        <p class="small muted">點左邊構造清單裡的任一構造，就會列出影片段落、KEYPOINT 與易混構造比較。</p>
         <p class="ai-disclaimer">KEYPOINT 與比較：${AI_NOTE}</p>
         <div id="unitAiOut" class="ai-card-inline"></div>
       </section>
     </div>`;
   if (vids.length) selectVideo(u, vIndex, t);
-  $("#unitAskForm").onsubmit = (e) => { e.preventDefault(); unitAsk($("#unitAskInput").value.trim()); };
   document.querySelectorAll(".structures li.item").forEach((li) => {
     li.classList.add("askable");
     li.title = "點一下問 AI 助教";
-    li.onclick = () => { const q = [...li.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())?.textContent.trim(); if (q) { $("#unitAskInput").value = q; unitAsk(q); } };
+    li.onclick = () => { const q = [...li.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())?.textContent.trim(); if (q) unitAsk(q); };
   });
 }
 
@@ -243,7 +236,7 @@ async function unitAsk(q) {
   await runAsk(q, UNITS, (r, st) => {
     if (!out.isConnected) return;
     out.innerHTML = `<div class="ai-card-head">「${esc(q)}」</div>` + resultHtml(r, { pending: st.pending, compact: true });
-    bindResult(out, r, { onPick: (x) => { $("#unitAskInput").value = x; unitAsk(x); } });
+    bindResult(out, r, { onPick: (x) => unitAsk(x) });
   });
 }
 
@@ -295,7 +288,6 @@ function destroyPlayer() {
 
 // ---------- 搜尋 ----------
 async function renderSearch(q) {
-  $("#searchInput").value = q;
   $("#main").innerHTML = `
     <div class="crumbs"><a href="#/">首頁</a> / 搜尋</div>
     <h1 class="page-title">「${esc(q)}」的搜尋結果</h1>
