@@ -10,9 +10,9 @@
   <div class="login-wrap">
     <div class="login-brand">
       <div class="logo-mark">解</div>
-      <div class="login-org" id="orgName">陽明交通大學解剖學及細胞生物學研究所</div>
-      <h1 id="siteName">大體解剖學實驗</h1>
-      <p>教學影片・構造清單・AI 助教 KEYPOINT</p>
+      <div class="login-org">陽明交通大學<br>解剖學及細胞生物學研究所</div>
+      <h1>大體解剖學實驗</h1>
+      <p>教學影片・AI 助教</p>
     </div>
     <form id="loginForm" class="login-card" autocomplete="on">
       <h2>登入</h2>
@@ -31,8 +31,6 @@
     import { configured, showNotConfigured, login, getSession, SITE_NAME, ORG_NAME } from "./js/common.js";
     if (!configured) showNotConfigured();
     else {
-      document.getElementById("siteName").textContent = SITE_NAME;
-      document.getElementById("orgName").textContent = ORG_NAME;
       document.title = SITE_NAME + "｜" + ORG_NAME;
       if (getSession()) location.href = "app.html";
       const form = document.getElementById("loginForm"), err = document.getElementById("err"), btn = document.getElementById("loginBtn");
