@@ -135,7 +135,7 @@ function renderHome() {
     <div class="tiles">${regions.map(regionTile).join("")}</div>
 
     <details class="schedule-wrap" ${sessionStorage.getItem("scheduleOpen") === "1" ? "open" : ""}>
-      <summary class="section-label">課程單元（${schedule.length} 個單元）<span class="toggle-hint"></span></summary>
+      <summary class="section-label">第三次跑台考範圍（${schedule.length} 個單元）<span class="toggle-hint"></span></summary>
     <div class="card no-pad">
       <table class="schedule">
         <thead><tr><th>單元</th><th>講義頁碼</th><th>影片</th></tr></thead>
