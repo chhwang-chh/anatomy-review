@@ -165,7 +165,7 @@ export function initAssistant(getUnits) {
     <section class="assistant hidden" id="assistant" aria-label="AI 助教">
       <header><b>AI 助教</b><span class="ctx"></span><button class="icon-btn" id="asClose" aria-label="關閉">✕</button></header>
       <div class="as-body" id="asBody">
-        <div class="as-msg bot">輸入構造名稱（中英文都可以），我會告訴你：<br>🎬 在哪部影片的幾分幾秒<br>📋 屬於哪個單元<br>⭐ 跑台辨認 KEYPOINT<br>⚖️ 容易搞混的構造怎麼分</div>
+        <div class="as-msg bot">輸入構造名稱（中英文都可以），我會告訴你：<br>🎬 在哪部影片的幾分幾秒<br>📋 屬於哪個單元<br>⭐ 辨認 KEYPOINT<br>⚖️ 容易搞混的構造怎麼分</div>
       </div>
       <form class="as-input" id="asForm"><input id="asInput" placeholder="例如：舌咽神經、Lingual n." autocomplete="off" /><button class="btn primary small">送出</button></form>
     </section>`;

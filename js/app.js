@@ -128,14 +128,14 @@ function renderHome() {
     <section class="hero">
       <div class="hero-org">${esc(ORG_NAME)}</div>
       <h1>${esc(SITE_NAME)}</h1>
-      <p class="hero-sub">第三次跑台考複習：輸入構造名稱，找影片段落、KEYPOINT 與易混構造</p>
+      <p class="hero-sub">輸入構造名稱，找影片段落、KEYPOINT 與易混構造</p>
       ${heroAskHtml()}
     </section>
     <h3 class="section-label">STUDY CONTENT・部位</h3>
     <div class="tiles">${regions.map(regionTile).join("")}</div>
 
     <details class="schedule-wrap" ${sessionStorage.getItem("scheduleOpen") === "1" ? "open" : ""}>
-      <summary class="section-label">第三次跑台考範圍（${schedule.length} 個單元）<span class="toggle-hint"></span></summary>
+      <summary class="section-label">課程單元（${schedule.length} 個單元）<span class="toggle-hint"></span></summary>
     <div class="card no-pad">
       <table class="schedule">
         <thead><tr><th>單元</th><th>講義頁碼</th><th>影片</th></tr></thead>
